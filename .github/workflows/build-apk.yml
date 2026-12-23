@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: '17'
           distribution: 'temurin'
@@ -67,8 +67,8 @@ jobs:
                   applicationId "il.harzit6.lobby"
                   minSdk 23
                   targetSdk 34
-                  versionCode 1
-                  versionName "1.0"
+                  versionCode 2
+                  versionName "1.1"
               }
 
               buildTypes {
@@ -149,9 +149,11 @@ jobs:
 
           import android.app.Activity;
           import android.graphics.Color;
+          import android.os.Build;
           import android.os.Bundle;
           import android.os.Handler;
           import android.os.Looper;
+          import android.util.DisplayMetrics;
           import android.view.View;
           import android.view.WindowManager;
           import android.webkit.WebChromeClient;
@@ -160,6 +162,7 @@ jobs:
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
+          import java.util.Locale;
 
           public class MainActivity extends Activity {
               private static final String LOBBY_URL = "https://harzit6-ofakim.netlify.app/?mode=lobby";
@@ -178,6 +181,11 @@ jobs:
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
                   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                      WindowManager.LayoutParams lp = getWindow().getAttributes();
+                      lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                      getWindow().setAttributes(lp);
+                  }
                   hideSystemUI();
 
                   webView = new WebView(this);
@@ -190,10 +198,17 @@ jobs:
                   settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
                   settings.setUseWideViewPort(true);
                   settings.setLoadWithOverviewMode(true);
+                  settings.setTextZoom(100);
                   settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
                   webView.setWebChromeClient(new WebChromeClient());
                   webView.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public void onPageFinished(WebView view, String url) {
+                          super.onPageFinished(view, url);
+                          applyTvViewport(view);
+                      }
+
                       @Override
                       public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                           if (request != null && request.isForMainFrame()) {
@@ -205,6 +220,38 @@ jobs:
 
                   setContentView(webView);
                   webView.loadUrl(LOBBY_URL);
+              }
+
+              private void applyTvViewport(final WebView view) {
+                  view.post(new Runnable() {
+                      @Override
+                      public void run() {
+                          DisplayMetrics dm = getResources().getDisplayMetrics();
+                          float density = dm.density > 0 ? dm.density : 1f;
+                          int rawW = view.getWidth() > 0 ? view.getWidth() : dm.widthPixels;
+                          int rawH = view.getHeight() > 0 ? view.getHeight() : dm.heightPixels;
+                          int wPx = Math.max(rawW, rawH);
+                          int hPx = Math.min(rawW, rawH);
+                          float cssW = wPx / density;
+                          float cssH = hPx / density;
+
+                          float scaleW = cssW / 1280f;
+                          float scaleH = cssH / 760f;
+                          float scale = Math.min(1f, Math.min(scaleW, scaleH));
+                          int targetW = Math.round(cssW / scale);
+
+                          String js = String.format(Locale.US,
+                              "(function(){" +
+                              "var m=document.querySelector('meta[name=viewport]');" +
+                              "if(!m){m=document.createElement('meta');m.name='viewport';document.head.appendChild(m);}" +
+                              "m.setAttribute('content','width=%d, initial-scale=%.4f, minimum-scale=%.4f, maximum-scale=%.4f, user-scalable=no, viewport-fit=cover');" +
+                              "setTimeout(function(){if(window.render)window.render();},180);" +
+                              "})();",
+                              targetW, scale, scale, scale
+                          );
+                          view.evaluateJavascript(js, null);
+                      }
+                  });
               }
 
               private void hideSystemUI() {
