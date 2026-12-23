@@ -1,343 +1,248 @@
-name: Build Harzit 6 Lobby TV APK
+name: Build Harzit 6 TV APK
 
 on:
-workflow_dispatch:
-push:
-paths:
-- '.github/workflows/build-apk.yml'
+  push:
+  workflow_dispatch:
 
 jobs:
-build-apk:
-runs-on: ubuntu-latest
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
 
-steps:
-  - name: Setup Java 17
-    uses: actions/setup-java@v4
-    with:
-      distribution: 'temurin'
-      java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
-  - name: Setup Gradle
-    uses: gradle/actions/setup-gradle@v4
-    with:
-      gradle-version: '8.7'
+      - name: Create Android TV project
+        run: |
+          mkdir -p app/src/main/java/il/harzit6/lobby
+          mkdir -p app/src/main/res/drawable
 
-  - name: Generate Harzit 6 Lobby TV Android Project
-    run: |
-      mkdir -p app/src/main/java/il/harzit6/lobby app/src/main/res/drawable
-
-      cat << 'EOF' > settings.gradle
-      pluginManagement {
-          repositories {
-              google()
-              mavenCentral()
-              gradlePluginPortal()
-          }
-      }
-      dependencyResolutionManagement {
-          repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-          repositories {
-              google()
-              mavenCentral()
-          }
-      }
-      rootProject.name = "Harzit6LobbyTV"
-      include ':app'
-      EOF
-
-      cat << 'EOF' > gradle.properties
-      org.gradle.jvmargs=-Xmx2048m
-      android.useAndroidX=false
-      EOF
-
-      cat << 'EOF' > build.gradle
-      plugins {
-          id 'com.android.application' version '8.5.2' apply false
-      }
-      EOF
-
-      cat << 'EOF' > app/build.gradle
-      plugins {
-          id 'com.android.application'
-      }
-      android {
-          namespace 'il.harzit6.lobby'
-          compileSdk 34
-
-          defaultConfig {
-              applicationId "il.harzit6.lobby"
-              minSdk 21
-              targetSdk 34
-              versionCode 1
-              versionName "1.0"
-          }
-
-          buildTypes {
-              debug {
-                  minifyEnabled false
+          cat << 'EOF' > settings.gradle
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
               }
           }
-
-          compileOptions {
-              sourceCompatibility JavaVersion.VERSION_17
-              targetCompatibility JavaVersion.VERSION_17
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
           }
-      }
-      EOF
+          rootProject.name = "Harzit6Lobby"
+          include ':app'
+          EOF
 
-      cat << 'EOF' > app/src/main/AndroidManifest.xml
-      <?xml version="1.0" encoding="utf-8"?>
-      <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+          cat << 'EOF' > build.gradle
+          plugins {
+              id 'com.android.application' version '8.5.2' apply false
+          }
+          EOF
 
-          <uses-permission android:name="android.permission.INTERNET" />
-          <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+          cat << 'EOF' > gradle.properties
+          android.useAndroidX=false
+          org.gradle.jvmargs=-Xmx2048m
+          EOF
 
-          <uses-feature android:name="android.software.leanback" android:required="false" />
-          <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+          cat << 'EOF' > app/build.gradle
+          plugins {
+              id 'com.android.application'
+          }
 
-          <application
-              android:allowBackup="true"
-              android:hardwareAccelerated="true"
-              android:usesCleartextTraffic="true"
-              android:icon="@drawable/ic_launcher"
-              android:banner="@drawable/tv_banner"
-              android:label="חרצית 6 לובי"
-              android:supportsRtl="true"
-              android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+          android {
+              namespace 'il.harzit6.lobby'
+              compileSdk 34
 
-              <activity
-                  android:name=".MainActivity"
-                  android:exported="true"
-                  android:screenOrientation="landscape"
-                  android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout">
-                  <intent-filter>
-                      <action android:name="android.intent.action.MAIN" />
-                      <category android:name="android.intent.category.LAUNCHER" />
-                      <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-                  </intent-filter>
-              </activity>
+              defaultConfig {
+                  applicationId "il.harzit6.lobby"
+                  minSdk 23
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+              }
 
-          </application>
-      </manifest>
-      EOF
+              buildTypes {
+                  debug {
+                      minifyEnabled false
+                  }
+              }
 
-      cat << 'EOF' > app/src/main/java/il/harzit6/lobby/MainActivity.java
-      package il.harzit6.lobby;
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          EOF
 
-      import android.annotation.SuppressLint;
-      import android.app.Activity;
-      import android.graphics.Color;
-      import android.os.Build;
-      import android.os.Bundle;
-      import android.os.Handler;
-      import android.os.Looper;
-      import android.view.KeyEvent;
-      import android.view.View;
-      import android.view.WindowManager;
-      import android.webkit.WebChromeClient;
-      import android.webkit.WebResourceError;
-      import android.webkit.WebResourceRequest;
-      import android.webkit.WebSettings;
-      import android.webkit.WebView;
-      import android.webkit.WebViewClient;
-      import android.widget.Toast;
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-      public class MainActivity extends Activity {
-          private static final String LOBBY_URL = "https://harzit6-ofakim.netlify.app/?mode=lobby";
-          private WebView webView;
-          private final Handler handler = new Handler(Looper.getMainLooper());
-          private long lastBackPress = 0;
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-          private final Runnable retryLoad = new Runnable() {
+              <uses-feature android:name="android.software.leanback" android:required="false" />
+              <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+              <application
+                  android:label="חרצית 6 לובי"
+                  android:icon="@drawable/ic_launcher"
+                  android:banner="@drawable/tv_banner"
+                  android:hardwareAccelerated="true"
+                  android:usesCleartextTraffic="true"
+                  android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="landscape"
+                      android:configChanges="orientation|screenSize|keyboardHidden|keyboard|navigation">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                          <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path android:fillColor="#071324" android:pathData="M0,0h108v108h-108z" />
+              <path android:strokeColor="#d4af37" android:strokeWidth="3" android:pathData="M34,26h40v56h-40z" />
+              <path android:fillColor="#d4af37" android:pathData="M42,36h8v8h-8zM58,36h8v8h-8zM42,50h8v8h-8zM58,50h8v8h-8zM48,66h12v16h-12z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/tv_banner.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="320dp"
+              android:height="180dp"
+              android:viewportWidth="320"
+              android:viewportHeight="180">
+              <path android:fillColor="#071324" android:pathData="M0,0h320v180h-320z" />
+              <path android:strokeColor="#d4af37" android:strokeWidth="4" android:pathData="M10,10h300v160h-300z" />
+              <path android:strokeColor="#d4af37" android:strokeWidth="4" android:pathData="M130,36h60v108h-60z" />
+              <path android:fillColor="#d4af37" android:pathData="M142,52h12v12h-12zM166,52h12v12h-12zM142,74h12v12h-12zM166,74h12v12h-12zM152,110h16v34h-16z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/il/harzit6/lobby/MainActivity.java
+          package il.harzit6.lobby;
+
+          import android.app.Activity;
+          import android.graphics.Color;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.view.View;
+          import android.view.WindowManager;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebResourceError;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+
+          public class MainActivity extends Activity {
+              private static final String LOBBY_URL = "https://harzit6-ofakim.netlify.app/?mode=lobby";
+              private WebView webView;
+              private final Handler retryHandler = new Handler(Looper.getMainLooper());
+              private final Runnable retryRunnable = new Runnable() {
+                  @Override
+                  public void run() {
+                      if (webView != null) {
+                          webView.loadUrl(LOBBY_URL);
+                      }
+                  }
+              };
+
               @Override
-              public void run() {
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  hideSystemUI();
+
+                  webView = new WebView(this);
+                  webView.setBackgroundColor(Color.parseColor("#071324"));
+
+                  WebSettings settings = webView.getSettings();
+                  settings.setJavaScriptEnabled(true);
+                  settings.setDomStorageEnabled(true);
+                  settings.setMediaPlaybackRequiresUserGesture(false);
+                  settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+                  settings.setUseWideViewPort(true);
+                  settings.setLoadWithOverviewMode(true);
+                  settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+
+                  webView.setWebChromeClient(new WebChromeClient());
+                  webView.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                          if (request != null && request.isForMainFrame()) {
+                              retryHandler.removeCallbacks(retryRunnable);
+                              retryHandler.postDelayed(retryRunnable, 15000);
+                          }
+                      }
+                  });
+
+                  setContentView(webView);
+                  webView.loadUrl(LOBBY_URL);
+              }
+
+              private void hideSystemUI() {
+                  View decorView = getWindow().getDecorView();
+                  decorView.setSystemUiVisibility(
+                      View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                      | View.SYSTEM_UI_FLAG_FULLSCREEN
+                      | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                      | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                      | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                      | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                  );
+              }
+
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+                  if (hasFocus) {
+                      hideSystemUI();
+                  }
+              }
+
+              @Override
+              protected void onDestroy() {
+                  retryHandler.removeCallbacks(retryRunnable);
                   if (webView != null) {
-                      webView.loadUrl(LOBBY_URL);
+                      webView.destroy();
                   }
+                  super.onDestroy();
               }
-          };
-
-          @SuppressLint("SetJavaScriptEnabled")
-          @Override
-          protected void onCreate(Bundle savedInstanceState) {
-              super.onCreate(savedInstanceState);
-
-              getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-              hideSystemUI();
-
-              webView = new WebView(this);
-              webView.setBackgroundColor(Color.parseColor("#071324"));
-              setContentView(webView);
-
-              WebSettings s = webView.getSettings();
-              s.setJavaScriptEnabled(true);
-              s.setDomStorageEnabled(true);
-              s.setDatabaseEnabled(true);
-              s.setLoadWithOverviewMode(true);
-              s.setUseWideViewPort(true);
-              s.setCacheMode(WebSettings.LOAD_DEFAULT);
-              s.setMediaPlaybackRequiresUserGesture(false);
-
-              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                  s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-              }
-
-              webView.setWebChromeClient(new WebChromeClient());
-              webView.setWebViewClient(new WebViewClient() {
-                  @Override
-                  public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                      return false;
-                  }
-
-                  @Override
-                  public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && request != null && request.isForMainFrame()) {
-                          scheduleRetry();
-                      }
-                  }
-
-                  @SuppressWarnings("deprecation")
-                  @Override
-                  public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
-                      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-                          scheduleRetry();
-                      }
-                  }
-              });
-
-              webView.loadUrl(LOBBY_URL);
           }
+          EOF
 
-          private void scheduleRetry() {
-              handler.removeCallbacks(retryLoad);
-              handler.postDelayed(retryLoad, 10000);
-          }
+      - name: Build APK
+        run: gradle assembleDebug
 
-          @SuppressWarnings("deprecation")
-          private void hideSystemUI() {
-              View decorView = getWindow().getDecorView();
-              decorView.setSystemUiVisibility(
-                  View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                  | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                  | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                  | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                  | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                  | View.SYSTEM_UI_FLAG_FULLSCREEN
-              );
-          }
-
-          @Override
-          public void onWindowFocusChanged(boolean hasFocus) {
-              super.onWindowFocusChanged(hasFocus);
-              if (hasFocus) hideSystemUI();
-          }
-
-          @Override
-          protected void onResume() {
-              super.onResume();
-              hideSystemUI();
-              if (webView != null) webView.onResume();
-          }
-
-          @Override
-          public boolean onKeyDown(int keyCode, KeyEvent event) {
-              if (keyCode == KeyEvent.KEYCODE_BACK) {
-                  long now = System.currentTimeMillis();
-                  if (now - lastBackPress < 2000) {
-                      finish();
-                  } else {
-                      lastBackPress = now;
-                      Toast.makeText(this, "לחץ שוב 'חזור' ליציאה ממסך הלובי", Toast.LENGTH_SHORT).show();
-                  }
-                  return true;
-              }
-              if (keyCode == KeyEvent.KEYCODE_MENU) {
-                  if (webView != null) webView.reload();
-                  Toast.makeText(this, "מרענן מסך לובי...", Toast.LENGTH_SHORT).show();
-                  return true;
-              }
-              return super.onKeyDown(keyCode, event);
-          }
-
-          @Override
-          protected void onDestroy() {
-              handler.removeCallbacks(retryLoad);
-              if (webView != null) {
-                  webView.destroy();
-              }
-              super.onDestroy();
-          }
-      }
-      EOF
-
-      python3 - << 'EOF'
-      import struct, zlib
-
-      def write_png(path, w, h, draw_fn):
-          def chunk(t, d):
-              return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
-          raw = bytearray()
-          for y in range(h):
-              raw.append(0)
-              for x in range(w):
-                  r, g, b = draw_fn(x, y, w, h)
-                  raw.extend((r, g, b))
-          ihdr = struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)
-          idat = zlib.compress(bytes(raw), 6)
-          with open(path, 'wb') as f:
-              f.write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', ihdr) + chunk(b'IDAT', idat) + chunk(b'IEND', b''))
-
-      def harzit_art(x, y, w, h):
-          navy = (7, 19, 36)
-          navy_mid = (14, 34, 62)
-          gold = (212, 175, 55)
-          gold_light = (245, 215, 142)
-
-          pad = max(6, min(w, h) // 18)
-          if (pad <= x < w - pad and (y in (pad, pad + 1, h - pad - 1, h - pad - 2))) or \
-             (pad <= y < h - pad and (x in (pad, pad + 1, w - pad - 1, w - pad - 2))):
-              return gold
-
-          cx, cy = w // 2, h // 2
-          s = min(w, h)
-          bw, bh = int(s * 0.26), int(s * 0.46)
-          bx1, bx2 = cx - bw // 2, cx + bw // 2
-          by1, by2 = cy - bh // 2, cy + bh // 2
-
-          wing_w, wing_h = int(s * 0.11), int(s * 0.28)
-          if (bx1 - wing_w <= x < bx1 or bx2 <= x < bx2 + wing_w) and (by2 - wing_h <= y < by2):
-              if x in (bx1 - wing_w, bx2 + wing_w - 1) or y in (by2 - wing_h, by2 - 1):
-                  return gold
-              return navy_mid
-
-          if bx1 <= x < bx2 and by1 <= y < by2:
-              if x in (bx1, bx1 + 1, bx2 - 1, bx2 - 2) or y in (by1, by1 + 1, by2 - 1, by2 - 2):
-                  return gold_light
-              rx = (x - bx1) / float(bw)
-              ry = (y - by1) / float(bh)
-              if 0.16 <= ry <= 0.72:
-                  col = int(rx * 5)
-                  row = int((ry - 0.16) * 10)
-                  if col in (1, 3) and row % 2 == 0:
-                      return gold_light
-              if 0.36 <= rx <= 0.64 and ry >= 0.78:
-                  return gold
-              return navy_mid
-
-          return navy
-
-      write_png('app/src/main/res/drawable/ic_launcher.png', 192, 192, harzit_art)
-      write_png('app/src/main/res/drawable/tv_banner.png', 320, 180, harzit_art)
-      EOF
-
-  - name: Build APK
-    run: |
-      yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
-      gradle assembleDebug --no-daemon
-      cp app/build/outputs/apk/debug/app-debug.apk harzit6-lobby-tv.apk
-
-  - name: Upload Harzit 6 Lobby TV APK
-    uses: actions/upload-artifact@v4
-    with:
-      name: harzit6-lobby-tv-apk
-      path: harzit6-lobby-tv.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: harzit6-lobby-tv-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
